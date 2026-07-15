@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>안심 광 스티커 — 자외선 노출 모니터링</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{
+    --bg:#eef1ee;--card:#ffffff;--ink:#1f2622;--ink-soft:#6c7470;--line:#e4e7e3;
+    --teal:#1d9e75;--teal-soft:#dff3ec;--sky-soft:#e2f3f6;--lime-soft:#eef6db;
+    --amber:#e8a13a;--amber-soft:#f8ecd6;--coral:#dd6a4a;--coral-soft:#f7e0d9;
+    --radius:22px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--ink);
+    -webkit-font-smoothing:antialiased;line-height:1.6;}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 22px 64px}
+
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .logo{width:42px;height:42px;border-radius:13px;background:var(--teal);position:relative;flex:none;}
+  .logo::before{content:"";position:absolute;inset:11px;border-radius:50%;
+    background:conic-gradient(from 210deg,#72d3e4,#9bcddd,#b9d8e2,#ffffff,#72d3e4);}
+  .brand h1{font-size:21px;font-weight:600;letter-spacing:-.02em}
+  .brand p{font-size:12px;color:var(--ink-soft);font-weight:400;letter-spacing:.01em}
+  .tag{font-size:12px;font-weight:500;color:var(--teal);background:var(--teal-soft);
+    padding:7px 14px;border-radius:20px;}
+
+  .grid{display:grid;grid-template-columns:1fr 1.32fr;gap:20px}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:var(--radius);padding:24px;border:1px solid var(--line);}
+
+  .eyebrow{font-size:11px;font-weight:600;letter-spacing:.13em;
+    color:var(--ink-soft);margin-bottom:14px;}
+  h2{font-size:18px;font-weight:600;letter-spacing:-.02em;margin-bottom:3px}
+  .sub{font-size:13px;color:var(--ink-soft);margin-bottom:18px}
+
+  .stage{border-radius:18px;background:#f3f5f2;border:1.5px dashed #cdd3ce;
+    aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:9px;cursor:pointer;position:relative;overflow:hidden;transition:.2s;}
+  .stage:hover{border-color:var(--teal);background:#eef4f1}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+  .stage .ic{width:46px;height:46px;border-radius:50%;background:var(--card);
+    display:flex;align-items:center;justify-content:center;font-size:21px;}
+  .stage .hint{font-size:13px;color:var(--ink-soft);font-weight:400;text-align:center;padding:0 18px}
+  .stage.has-img{border-style:solid;border-color:var(--line);background:#fff;cursor:crosshair}
+  .pick-dot{position:absolute;width:26px;height:26px;border:3px solid #fff;border-radius:50%;
+    transform:translate(-50%,-50%);display:none;
+    box-shadow:0 0 0 1.5px var(--ink),0 2px 8px rgba(0,0,0,.3);pointer-events:none;}
+  .pick-dot.patch{border-color:#ffd14a}
+
+  .pickmode{display:flex;gap:8px;margin-top:13px}
+  .pm{flex:1;font-family:inherit;font-size:12.5px;font-weight:500;padding:10px 8px;
+    border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink-soft);
+    cursor:pointer;transition:.16s;text-align:center;line-height:1.4;}
+  .pm.active{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+  .pm b{display:block;font-size:13px;color:var(--ink)}
+  .pm.active b{color:var(--teal)}
+  .pm .chk{font-size:11px;color:var(--teal);font-weight:600}
+
+  .row{display:flex;gap:10px;margin-top:13px;flex-wrap:wrap}
+  .btn{flex:1;min-width:120px;font-family:inherit;font-size:13.5px;font-weight:500;
+    padding:12px 14px;border-radius:13px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);cursor:pointer;transition:.16s;}
+  .btn:hover{background:#f3f5f2}
+  .btn-main{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .btn-main:hover{background:#178964}
+  .btn-main:disabled{background:#bcd6cc;border-color:#bcd6cc;cursor:not-allowed}
+
+  .manual{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+  .manual-head{display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+  .manual-head span{font-size:13px;font-weight:500;color:var(--ink-soft)}
+  .manual-body{display:none;margin-top:14px}
+  .manual-body.open{display:block}
+  .slab{margin-bottom:11px}
+  .slab label{font-size:12px;color:var(--ink-soft);display:flex;justify-content:space-between;margin-bottom:5px}
+  input[type=range]{width:100%;accent-color:var(--teal);height:5px}
+  input[type=file]{display:none}
+
+  .swatches{display:flex;gap:8px;align-items:center;margin-top:6px}
+  .sw{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);position:relative}
+  .sw span{position:absolute;bottom:5px;left:0;right:0;text-align:center;
+    font-size:10px;font-weight:600;color:rgba(0,0,0,.5);}
+  .sw-arrow{font-size:16px;color:var(--ink-soft);flex:none}
+
+  .result-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
+  .verdict{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;
+    padding:8px 15px;border-radius:20px;}
+  .dot{width:8px;height:8px;border-radius:50%}
+
+  .filterbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .chip{font-size:11.5px;font-weight:500;color:var(--ink-soft);background:#f3f5f2;
+    border:1px solid var(--line);border-radius:20px;padding:6px 12px;}
+  .chip b{color:var(--ink);font-weight:600}
+
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:18px}
+  @media(max-width:520px){.metrics{grid-template-columns:1fr}}
+  .metric{border-radius:16px;padding:17px 18px}
+  .metric .k{font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--ink-soft)}
+  .metric .v{font-size:30px;font-weight:600;letter-spacing:-.03em;margin-top:4px;font-feature-settings:"tnum"}
+  .metric .v small{font-size:14px;font-weight:500;color:var(--ink-soft)}
+  .metric .d{font-size:12px;color:var(--ink-soft);margin-top:1px}
+
+  .gauge-wrap{display:flex;align-items:center;gap:20px;background:#f7f9f6;border-radius:16px;padding:18px;margin-bottom:18px}
+  .gauge{position:relative;width:120px;height:120px;flex:none}
+  .gauge .lab{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge .lab b{font-size:25px;font-weight:600;letter-spacing:-.03em}
+  .gauge .lab em{font-size:10px;color:var(--ink-soft);font-style:normal;font-weight:500}
+  .gauge-txt h3{font-size:14px;font-weight:600;margin-bottom:4px}
+  .gauge-txt p{font-size:12.5px;color:var(--ink-soft)}
+  .gStd{margin-top:7px;font-size:12px;font-weight:600}
+
+  .alert-banner{display:none;align-items:center;gap:13px;background:#fdecec;
+    border:1.5px solid var(--coral);border-radius:16px;padding:14px 17px;margin-bottom:16px;}
+  .alert-banner.show{display:flex}
+  .alert-banner .ab-ic{font-size:26px;line-height:1;flex:none;animation:abpulse 1s ease-in-out infinite}
+  .alert-banner b{display:block;font-size:14.5px;font-weight:700;color:#c0392b}
+  .alert-banner span:last-child{font-size:12px;color:#a13a2c}
+  @keyframes abpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-7px)}40%{transform:translateX(6px)}
+    60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+  .danger-shake{animation:shake .45s ease-in-out 0s 3}
+  .gauge-wrap.danger{background:#fdecec;border:1px solid var(--coral-soft)}
+
+  .chartbox{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 16px 10px}
+  .chartbox .ct{font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:8px}
+  .canvas-hold{position:relative;height:170px}
+
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;color:var(--ink-soft);height:100%;min-height:340px;gap:10px;}
+  .empty .big{font-size:34px}
+  .empty p{font-size:13.5px;max-width:250px}
+
+  .foot{margin-top:22px;font-size:11.5px;color:var(--ink-soft);line-height:1.8;
+    background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;}
+  .foot b{color:var(--ink);font-weight:600}
+
+  .seg{margin-bottom:16px}
+  .seg label{font-size:12px;color:var(--ink-soft);margin-bottom:7px;display:block}
+  select{width:100%;font-family:inherit;font-size:13.5px;padding:11px 13px;
+    border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>안심 광(光) 스티커</h1>
+        <p>색 변화로 자외선 손상을 읽는다</p>
+      </div>
+    </div>
+    <div class="tag">광촉매 인디케이터</div>
+  </header>
+
+  <div class="grid">
+
+    <div class="card">
+      <div class="eyebrow">측정 · 1단계</div>
+      <h2>인디케이터 라벨 촬영</h2>
+      <p class="sub">사진을 올린 뒤, 활성 영역과 회색 패치를 차례로 탭하세요.</p>
+
+      <div class="seg">
+        <label>제품 종류</label>
+        <select id="product">
+          <option value="orange">오렌지 주스 (비타민 C) · 필터 ×1</option>
+          <option value="soybean" selected>대두유 (과산화물가) · 고농도 차단형 필터</option>
+          <option value="pet">PET 생수병 (미세플라스틱 용출) · 표준 광량 필터</option>
+          <option value="milk_ready">[추가 예정] 신선 우유 (라이보플라빈 분해)</option>
+          <option value="medical_ready">[추가 예정] 광민감성 의약품 (정제 약효 저하)</option>
+        </select>
+      </div>
+
+      <div class="stage" id="stage">
+        <canvas id="imgCanvas"></canvas>
+        <div class="pick-dot" id="pickDotActive"></div>
+        <div class="pick-dot patch" id="pickDotPatch"></div>
+        <div class="ic" id="stageIc">&#128247;</div>
+        <div class="hint" id="stageHint">탭하여 업로드, 끌어다 놓기,<br>또는 이미지 붙여넣기 (Ctrl/Cmd+V)</div>
+      </div>
+      <input type="file" id="file" accept="image/*">
+
+      <div class="pickmode">
+        <div class="pm active" id="pmActive">
+          <b>① 활성 영역</b>
+          <span>옅어진 라벨 부분</span>
+          <span class="chk" id="chkActive" style="visibility:hidden">✓ 선택됨</span>
+        </div>
+        <div class="pm" id="pmPatch">
+          <b>② 회색 패치</b>
+          <span>보정용 회색 칸</span>
+          <span class="chk" id="chkPatch" style="visibility:hidden">✓ 선택됨</span>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="btn" id="uploadBtn">파일 선택</button>
+        <button class="btn btn-main" id="analyzeBtn" disabled>분석하기</button>
+      </div>
+
+      <div class="manual">
+        <div class="manual-head" id="manualHead">
+          <span>사진이 없나요? 색을 직접 입력 &#9662;</span>
+        </div>
+        <div class="manual-body" id="manualBody">
+          <p style="font-size:11.5px;color:var(--ink-soft);margin-bottom:12px;line-height:1.6">
+            직접 입력 시에는 화이트 밸런스 보정 없이 활성 영역 색만으로 계산합니다.
+            슬라이더 기본값은 선택한 제품의 <b>초기색</b>이며, 이 상태로 분석하면 &Delta;E=0(수명 100%)입니다.
+          </p>
+          <div class="slab">
+            <label>R <i id="rv">84</i></label>
+            <input type="range" id="r" min="0" max="255" value="84">
+          </div>
+          <div class="slab">
+            <label>G <i id="gv">153</i></label>
+            <input type="range" id="g" min="0" max="255" value="153">
+          </div>
+          <div class="slab">
+            <label>B <i id="bv">211</i></label>
+            <input type="range" id="b" min="0" max="255" value="211">
+          </div>
+          <div class="swatches">
+            <div class="sw" id="swInit" style="background:#5499D3"><span>초기색</span></div>
+            <div class="sw-arrow">&#8594;</div>
+            <div class="sw" id="swNow" style="background:#5499D3"><span>측정색</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="eyebrow">결과 · 2단계</div>
+
+      <div id="emptyState" class="empty">
+        <div class="big">&#128300;</div>
+        <p>라벨을 분석하면 누적 자외선 노출량과 제품 품질 지표가 여기에 표시됩니다.</p>
+      </div>
+
+      <div id="resultState" style="display:none">
+        <div class="result-head">
+          <div>
+            <h2 id="rTitle">측정 결과</h2>
+            <p class="sub" style="margin-bottom:0" id="rSub">&#8212;</p>
+          </div>
+          <div class="verdict" id="verdict"><span class="dot"></span><span id="vText">&#8212;</span></div>
+        </div>
+
+        <div class="filterbar">
+          <div class="chip">반응속도 D<sub>c</sub> <b id="cDc">&#8212;</b></div>
+          <div class="chip">&Delta;E<sub>max</sub> <b id="cDemax">&#8212;</b></div>
+          <div class="chip">분해 모델 <b id="cModel">&#8212;</b></div>
+        </div>
+
+        <div class="alert-banner" id="alertBanner">
+          <span class="ab-ic">&#128680;</span>
+          <div>
+            <b id="abTitle">품질 기준 초과 위험!</b>
+            <span id="abSub">품질 기준을 넘었습니다. 섭취·사용하지 마세요.</span>
+          </div>
+        </div>
+
+        <div class="gauge-wrap" id="gaugeWrap">
+          <div class="gauge">
+            <canvas id="gauge"></canvas>
+            <div class="lab"><b id="gPct">&#8212;</b><em id="gUnit">&#8212;</em></div>
+          </div>
+          <div class="gauge-txt">
+            <h3 id="gHead">&#8212;</h3>
+            <p id="gDesc">라벨 색차를 누적 광량으로 역산해 추정한 값입니다.</p>
+            <p class="gStd" id="gStd">&#8212;</p>
+          </div>
+        </div>
+
+        <div class="metrics">
+          <div class="metric" style="background:var(--sky-soft)">
+            <div class="k">색차 &Delta;E</div>
+            <div class="v" id="mDe">&#8212;</div>
+            <div class="d">초기 색 대비</div>
+          </div>
+          <div class="metric" style="background:var(--lime-soft)">
+            <div class="k">누적 자외선 광량</div>
+            <div class="v" id="mDose">&#8212;<small> J/cm&sup2;</small></div>
+            <div class="d" id="mTime">&#8212;</div>
+          </div>
+          <div class="metric" style="background:var(--teal-soft)">
+            <div class="k" id="mMetricK">&#8212;</div>
+            <div class="v" id="mMetric">&#8212;</div>
+            <div class="d" id="mMetricD">&#8212;</div>
+          </div>
+          <div class="metric" style="background:#f1f3ef">
+            <div class="k">보정된 색</div>
+            <div class="v" style="display:flex;align-items:center;gap:9px">
+              <span id="mSw" style="width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:inline-block"></span>
+              <span id="mHex" style="font-size:15px">&#8212;</span>
+            </div>
+            <div class="d">화이트밸런스 적용 후</div>
+          </div>
+        </div>
+
+        <div class="chartbox">
+          <div class="ct" id="curveTitle">품질 지표 변화 곡선</div>
+          <div class="canvas-hold">
+            <canvas id="curve" role="img" aria-label="자외선 노출에 따른 제품 품질 지표 변화, 현재 측정 지점 표시"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <b>작동 원리.</b> TiO&#8322;-MB 라벨은 자외선을 받으면 비가역적으로 옅어진다:
+    &Delta;E = &Delta;E<sub>max</sub>&middot;(1&minus;e<sup>&minus;k&middot;D</sup>). 회색 참조 패치(기준 RGB 178)로 조명을 보정해 색차 &Delta;E를 구한 뒤,
+    <b>누적 광량 D = &minus;ln(1&minus;&Delta;E/&Delta;E<sub>max</sub>)&nbsp;/&nbsp;k</b> 로 역산하고, 이 D를 제품 변질식에 대입한다.
+    속도상수는 <b>변질 완료 = 색차 95% 도달</b>로 정의해 k = ln20&nbsp;/&nbsp;D<sub>c</sub> 로 자동 산출한다.
+    대두유와 PET는 분해 속도를 지연 및 제어하기 위해 <b>초기 잉크/필터의 조성을 다르게 하여 초기색과 광학 한계(&Delta;E<sub>max</sub>)를 각기 고유하게 분리 설계</b>하였습니다.
+    직사광선 등가 약 100&nbsp;J/cm&sup2;&middot;일<sup>&minus;1</sup>. <span id="deviceNote"></span><br>
+    제품별 초기색·&Delta;E<sub>max</sub>는 보정된 실측 RGB에서 자동 계산됩니다. 측정에는 종이 라벨(재료비 개당 약 0.002 달러)과 휴대폰만 사용됩니다.
+  </div>
+
+</div>
+
+<script>
+/* ================= 공통 상수 ================= */
+const SUN_DAY = 100;      // J/cm^2/일 직사광선 등가 환산 (표시용)
+const GRAY_REF= 178;      // 회색 참조 패치 기준값 (CMYK K30)
+const LN20    = Math.log(20);  // 변질 완료 = 색차 95% 도달 정의 → k = ln20 / Dc
+
+/* ================= 색 변환 유틸 ================= */
+function rgb2lab(r,g,b){
+  let s=[r,g,b].map(v=>{v/=255;return v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2.4);});
+  let x=(s[0]*0.4124+s[1]*0.3576+s[2]*0.1805)/0.95047;
+  let y=(s[0]*0.2126+s[1]*0.7152+s[2]*0.0722);
+  let z=(s[0]*0.0193+s[1]*0.1192+s[2]*0.9505)/1.08883;
+  const f=t=>t>0.008856?Math.cbrt(t):(7.787*t+16/116);
+  x=f(x);y=f(y);z=f(z);
+  return {L:116*y-16,a:500*(x-y),b:200*(y-z)};
+}
+function deltaE(l1,l2){return Math.sqrt((l1.L-l2.L)**2+(l1.a-l2.a)**2+(l1.b-l2.b)**2);}
+const hex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('').toUpperCase();
+
+function doseFromDE(dE, deMax, k, Dc){
+  const x=Math.min(dE/deMax, 0.999);
+  const D=-Math.log(1-x)/k;
+  return Dc!=null ? Math.min(D,Dc) : D;
+}
+
+/* ================= 제품별 설정 ================= */
+const PRODUCTS = {
+  orange:{
+    name:'오렌지 주스', modelText:'유사 1차', Dc:15,
+    metricK:'비타민 C 농도', unit:'mg/100mL', metricD:'초기 35.0 mg/100mL',
+    curveTitle:'자외선 노출에 따른 비타민 C 분해 곡선',
+    yLabel:'잔존 비타민 C (%)', yMin:0, yMax:105, limit:null, timeUnit:'h',
+    initRGB:[114,211,228],      // #72D3E4 (오렌지 주스용 파이럿 라벨 초기색)
+    dEmaxSpec:18.86,
+    metricDE(dE,p){ return 35.0*Math.pow(1-Math.min(dE/p.dEmax,0.999),0.0226); },
+    curveD(D,p){ return (35.0*Math.exp(-p.k*0.0226*D)/35.0)*100; },
+    gaugeFill(m){ return (m/35.0)*100; },
+    stdText(m){ return '초기 35.0 mg/100mL · 잔존 '+((m/35.0)*100).toFixed(0)+'%'; },
+    judge(m){ const r=(m/35.0)*100; return r>90?'ok': r>75?'warn':'danger'; }
+  },
+  soybean:{
+    name:'대두유', modelText:'선형(PV)', Dc:3000,
+    metricK:'과산화물가 PV', unit:'meq O₂/kg', metricD:'Codex 한계 10',
+    curveTitle:'자외선 노출에 따른 과산화물가(PV) 곡선',
+    yLabel:'과산화물가 (meq O₂/kg)', yMin:3, yMax:12, limit:10, timeUnit:'d',
+    initRGB:[84,153,211],       // #5499D3 (대두유 고농도 차단형 필터 라벨 초기색)
+    endRGB:[189,206,213],       // 대두유의 종말점 색상
+    metricDE(dE,p){ return 3.82 + 0.002165*doseFromDE(dE,p.dEmax,p.k,p.Dc); },
+    curveD(D,p){ return 3.82 + 0.002165*D; },
+    gaugeFill(m){ return Math.min((m/10)*100,100); },
+    stdText(m){ return 'Codex 한계 10 · 현재 한계의 '+((m/10)*100).toFixed(0)+'%'; },
+    judge(m){ return m<7.5?'ok': m<9.0?'warn':'danger'; }
+  },
+  pet:{
+    name:'PET 생수병', modelText:'1차(용출)', Dc:700,
+    metricK:'미세플라스틱 용출량', unit:'μg/L', metricD
